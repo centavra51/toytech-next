@@ -13,6 +13,10 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+#appointment-form {
+  scroll-margin-top: 7rem;
+}
+
 @layer components {
   .container {
     @apply max-w-7xl mx-auto;

@@ -29,6 +29,7 @@ import {
 import Navbar from "../../../../components/Navbar";
 import Footer from "../../../../components/Footer";
 import AppointmentForm from "../../../../components/AppointmentForm";
+import { toTelHref } from "../../../../lib/contact-links";
 import { getSiteContent } from "../../../../lib/site-content";
 import { relatedServices } from "../../../../lib/service-catalog";
 import type { Locale, Translation } from "../../../../lib/i18n";
@@ -209,18 +210,27 @@ export default async function ServicePage({
     <main className="min-h-screen overflow-x-hidden bg-zinc-950">
       <Navbar locale={locale} t={t} />
 
-      <section className="w-full overflow-hidden pt-40 pb-24">
+      <section className="w-full overflow-hidden pt-24 pb-24 md:pt-40">
         <div className="mx-auto w-full max-w-[1380px] px-4 sm:px-6">
           <Link
             href={`/${locale}#services`}
-            className="group mb-12 inline-flex items-center gap-2 font-bold text-zinc-500 transition-colors hover:text-red-500"
+            className="group mb-6 inline-flex items-center gap-2 font-bold text-zinc-500 transition-colors hover:text-red-500 md:mb-12"
           >
             <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1" />
             <span>{t.servicePage.back}</span>
           </Link>
 
           <div className="grid w-full items-start gap-8 md:gap-16 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-            <div className="w-full space-y-8 animate-in slide-in-from-left duration-500 min-w-0">
+            <div className="flex w-full min-w-0 flex-col gap-8 animate-in slide-in-from-left duration-500">
+              <div className="order-first space-y-4 md:order-none">
+                <h1 className="w-full break-words text-2xl font-black text-white sm:text-4xl md:text-6xl">
+                  {service.seoTitle ?? service.title}
+                </h1>
+                <div className="flex flex-wrap gap-3 md:hidden">
+                  <a href="#appointment-form" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-red-600 px-5 py-3 font-black text-white hover:bg-red-700">{t.nav.book}</a>
+                  <a href={toTelHref(t.common.phone)} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-zinc-700 px-5 py-3 font-bold text-white">{t.hero.cta_call}</a>
+                </div>
+              </div>
               <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-red-600/10 text-red-600">
                 <Icon className="h-10 w-10" />
               </div>
@@ -255,9 +265,6 @@ export default async function ServicePage({
               )}
 
               <div className="w-full space-y-4 min-w-0">
-                <h1 className="w-full break-words text-2xl sm:text-4xl md:text-6xl font-black text-white">
-                  {service.seoTitle ?? service.title}
-                </h1>
                 <div className="inline-block rounded-full bg-red-600/10 px-4 py-1.5 text-sm font-black uppercase tracking-widest text-red-600">
                   {service.price}
                 </div>
@@ -321,8 +328,8 @@ export default async function ServicePage({
               </div>
             </div>
 
-            <div className="animate-in slide-in-from-right duration-500 lg:sticky lg:top-32">
-              <AppointmentForm t={t} services={content.services} />
+            <div id="appointment-form" className="scroll-mt-28 animate-in slide-in-from-right duration-500 lg:sticky lg:top-32">
+              <AppointmentForm key={svcInfo.slug} t={t} services={content.services} selectedService={service.title} />
             </div>
           </div>
         </div>

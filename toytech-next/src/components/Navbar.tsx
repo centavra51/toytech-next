@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import type { Translation } from "../lib/i18n";
 import { toTelHref } from "../lib/contact-links";
 
@@ -65,7 +65,7 @@ export default function Navbar({ locale, t }: NavbarProps) {
 
   const isServicePage = pathname.includes("/services/");
   const resolveNavHref = (href: string) =>
-    isServicePage ? `/${locale}${href}` : href;
+    isServicePage && href !== "#appointment-form" ? `/${locale}${href}` : href;
 
   const localeOptions = {
     ro: { flag: "🇷🇴", name: "Romana" },
@@ -243,6 +243,17 @@ export default function Navbar({ locale, t }: NavbarProps) {
           {t.nav.book}
         </a>
       </div>
+      {!isMenuOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 gap-3 border-t border-zinc-800 bg-zinc-950/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+          <a href={toTelHref(t.common.phone)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-bold text-white">
+            <Phone className="h-4 w-4" aria-hidden="true" />
+            {t.hero.cta_call}
+          </a>
+          <a href="#appointment-form" className="flex min-h-12 items-center justify-center rounded-xl bg-red-600 px-3 text-sm font-black text-white hover:bg-red-700">
+            {t.nav.book}
+          </a>
+        </div>
+      )}
     </>
   );
 }

@@ -36,7 +36,7 @@ export default function Footer({ t, locale }: FooterProps) {
   ];
 
   return (
-    <footer className="border-t border-zinc-900 bg-zinc-950 pb-12 pt-24">
+    <footer className="border-t border-zinc-900 bg-zinc-950 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-24 lg:pb-12">
       <div className="mx-auto max-w-[1380px] px-6">
         <div className="mb-16 grid items-start gap-12 lg:grid-cols-[1.15fr_1fr_1fr_1.1fr]">
           <div className="space-y-8">

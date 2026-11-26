@@ -7,18 +7,22 @@ import type { Translation } from "../lib/i18n";
 import type { ServiceDefinition } from "../lib/site-content";
 import MessengerButtons from "./MessengerButtons";
 import { toTelHref } from "../lib/contact-links";
+import { getAppointmentError, getAppointmentMessages } from "../lib/appointment-messages";
 
 interface AppointmentFormProps {
   t: Translation;
   services: ServiceDefinition[];
+  selectedService?: string;
 }
 
-export default function AppointmentForm({ t, services }: AppointmentFormProps) {
+export default function AppointmentForm({ t, services, selectedService = "" }: AppointmentFormProps) {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<number>(Date.now());
   const pathname = usePathname();
+  const locale = pathname.split("/")[1];
+  const copy = getAppointmentMessages(locale);
 
   useEffect(() => {
     setStartedAt(Date.now());
@@ -26,10 +30,12 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = event.currentTarget;
+    if (loading) return;
     setLoading(true);
     setError(null);
 
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData(form);
     const payload = {
       name: String(formData.get("name") || "").trim(),
       phone: String(formData.get("phone") || "").trim(),
@@ -40,6 +46,18 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
       startedAt,
       page: pathname,
     };
+
+    const invalidField = !payload.name || payload.name.length < 2 || payload.name.length > 80
+      ? "name"
+      : !payload.phone || payload.phone.length < 6 || payload.phone.length > 30
+        ? "phone"
+        : null;
+    if (invalidField) {
+      setError(!payload.name || !payload.phone ? copy.required : invalidField === "name" ? copy.name : copy.phone);
+      (form.elements.namedItem(invalidField) as HTMLInputElement | null)?.focus();
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await fetch("/api/telegram", {
@@ -53,17 +71,14 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
       const result = (await response.json()) as { ok?: boolean; error?: string };
 
       if (!response.ok || !result.ok) {
-        throw new Error(result.error || "Request failed");
+        setError(getAppointmentError(locale, response.status, result.error));
+        return;
       }
 
       setSubmitted(true);
-      event.currentTarget.reset();
-    } catch (submissionError) {
-      setError(
-        submissionError instanceof Error
-          ? submissionError.message
-          : "Request failed",
-      );
+      form.reset();
+    } catch {
+      setError(copy.failed);
     } finally {
       setLoading(false);
     }
@@ -142,6 +157,7 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
                 required
                 name="name"
                 type="text"
+                autoComplete="name"
                 placeholder={t.form.namePlaceholder}
                 className="w-full rounded-2xl border border-zinc-800 bg-zinc-950 py-4 pl-12 pr-4 font-medium text-white placeholder:text-zinc-700 focus:border-red-600 focus:outline-none"
               />
@@ -159,6 +175,7 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
                 required
                 name="phone"
                 type="tel"
+                autoComplete="tel"
                 placeholder={t.form.phonePlaceholder}
                 className="w-full rounded-2xl border border-zinc-800 bg-zinc-950 py-4 pl-12 pr-4 font-medium text-white placeholder:text-zinc-700 focus:border-red-600 focus:outline-none"
               />
@@ -206,7 +223,7 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
           <select
             id="appt-service"
             name="service"
-            defaultValue=""
+            defaultValue={selectedService}
             className="w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-4 font-medium text-white focus:border-red-600 focus:outline-none"
           >
             <option value="" disabled>
@@ -238,7 +255,7 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
         <button
           disabled={loading}
           type="submit"
-          aria-label={loading ? "Submitting appointment form" : "Submit appointment form"}
+          aria-label={loading ? t.form.submitting : t.form.submit}
           className="flex w-full items-center justify-center gap-3 rounded-2xl bg-red-600 py-5 text-xl font-black text-white transition-all hover:bg-red-700 disabled:bg-zinc-800"
         >
           {loading ? (
@@ -254,7 +271,7 @@ export default function AppointmentForm({ t, services }: AppointmentFormProps) {
           )}
         </button>
 
-        {error && <p className="text-center text-sm font-medium text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-center text-sm font-medium text-red-400">{error}</p>}
 
         <p className="px-10 text-center text-xs font-bold leading-relaxed text-zinc-400">
           {t.form.privacy}
